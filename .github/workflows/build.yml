@@ -1,0 +1,61 @@
+name: Build
+
+# Compiles Incant and packages the DMG on every push, so a change that does
+# not build is caught here and not on someone's Mac.
+#
+# The runner is GitHub's Xcode 27 image, because the code is written against
+# the macOS 27 SDK. The app itself still runs on macOS 26.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile and package
+    runs-on: xcode-27
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Compile
+        run: |
+          set -o pipefail
+          swift build -c release 2>&1 | tee build.log
+
+      - name: Package the DMG
+        env:
+          INCANT_NATIVE_ONLY: "1"
+        run: ./package.sh
+
+      - name: Keep the DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Incant-dmg
+          path: Incant-*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep the logs if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build.log
+            ~/Library/Caches/IncantPackage/*.log
+          if-no-files-found: ignore

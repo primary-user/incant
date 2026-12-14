@@ -1,0 +1,137 @@
+INCANT
+Hold a key, talk, and let go. Your words appear wherever your cursor is.
+
+Nothing to sign up for. No API key, no account, no subscription. Incant hears
+you on your own Mac, and your voice never leaves it.
+
+
+
+WHAT YOU NEED
+
+1. macOS 26 or later. Incant will not open on anything older. To check, click
+   the Apple menu and choose About This Mac.
+
+2. Apple Intelligence turned on, for Refine my words. That is the pass that
+   removes the ums and fixes punctuation. Turn it on in System Settings under
+   Apple Intelligence and Siri. It needs a Mac with Apple silicon, M1 or
+   newer, and the first time it downloads its model, which can take a while.
+
+   Without Apple Intelligence Incant still types for you, just exactly as you
+   said it.
+
+3. A microphone. The one built into your Mac is fine.
+
+4. An internet connection the first time you dictate, so macOS can fetch the
+   speech model for your language. After that Incant works offline.
+
+
+INSTALLING
+
+1. Drag Incant across to the Applications folder in this window.
+
+2. Open your Applications folder and double click Incant.
+
+   macOS will block it and say it cannot verify the app is free of malware.
+   This is expected. Incant is not signed with a paid Apple certificate yet,
+   and every app without one gets that message.
+
+   Click Done, then open System Settings, go to Privacy and Security, and
+   scroll down. There will be a line saying Incant was blocked, with an
+   Open Anyway button next to it. Click that, authenticate, and choose Open.
+
+   You only do this once. The older advice about right clicking and choosing
+   Open stopped working in macOS 15.
+
+3. Incant opens on a short welcome. It asks for the Microphone, then for
+   Accessibility, then lets you try a sentence. Say yes to both.
+
+4. For Accessibility, System Settings opens on the right pane. Turn on
+   Incant in the list. This is what lets Incant notice your key in any app
+   and paste your words there.
+
+   Grant it to the copy in Applications, not to a copy sitting anywhere else.
+   macOS tracks the permission per location, so a second copy on your Desktop
+   counts as a different app and starts from scratch.
+
+
+DICTATING
+
+Hold Control and Option together, anywhere on your Mac, and talk. Let go and
+your words are pasted at your cursor.
+
+Hold it as long as you are still talking. A sentence is fine and so is a whole
+essay. The panel at the bottom of the screen shows your words as you say them.
+Dictation stops on its own after fifteen minutes, which is there to catch a
+stuck key, not to rush you.
+
+Press Escape while still holding to cancel. Nothing gets pasted.
+
+The dictation key is yours to change in Incant's Settings. Two modifiers, a
+modifier plus a letter, or a single function key all work.
+
+The mic takes a moment to open, so wait for the sound before you talk. To
+skip that wait, set Start listening in Settings to 5 min after use or Always.
+The orange mic dot then stays on while the mic is ready.
+
+If Incant keeps misspelling a name or word, add it to the Dictionary in
+Settings, or right click the take in History and choose Fix a misheard word.
+
+
+THE MENU BAR
+
+Incant lives in the menu bar. It only shows in the Dock while its window is
+open, and closing the window leaves it running.
+
+Click the rune in the menu bar for the status, a Refine my words switch, and
+a way back to the window, History and Settings.
+
+Refine my words is on by default. It removes ums, repeated words, and the
+sentence you abandoned halfway through. Turn it off to get exactly what you
+said. In History, switch between Refined and Original to compare the two on
+anything you have already dictated.
+
+If refining fails or cannot run, your original words are pasted anyway.
+Refining never blocks a paste.
+
+
+HELP
+
+The Help tab inside Incant answers the common questions. Here are the big
+three.
+
+The dictation key does nothing.
+  Open System Settings, Privacy and Security, Accessibility. If Incant is
+  listed, remove it with the minus button and add it back. macOS treats an
+  updated app as a new one and quietly drops the old permission.
+
+  A Keychron or similar keyboard handles its fn key in firmware, so macOS
+  never sees it. Pick a different key if that is the one you chose.
+
+Nothing is typed at all.
+  Open Settings in Incant. Under Speech recognition it says whether this Mac
+  can run Apple's speech model.
+
+Words arrive unrefined when you expected them refined.
+  Short sentences with nothing to fix skip refining on purpose. Otherwise,
+  refining on this Mac needs Apple Intelligence turned on in System
+  Settings. You can also refine with an AI service from Settings if you have
+  one.
+
+
+UPDATING
+
+Open Settings in Incant and press Check for updates. If a newer version is
+out, Get it opens the download page. Drag the new Incant over the old one in
+Applications. Incant never checks for updates by itself.
+
+
+WHERE THINGS LIVE
+
+  ~/Library/Application Support/Incant/history.json
+  ~/Library/Application Support/Incant/incant-debug.log
+
+You choose how long history is kept, in Settings under Your data, down to
+not at all.
+
+Nothing leaves your Mac at all, unless you choose to refine with an AI
+service in Settings, or press Check for updates.

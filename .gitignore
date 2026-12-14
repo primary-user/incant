@@ -1,0 +1,11 @@
+# Build products
+Incant.app/
+*.dmg
+.build/
+.swiftpm/
+DerivedData/
+
+# Local only. The debug log carries this Mac's folder paths.
+incant-debug.log
+Backups/
+.DS_Store

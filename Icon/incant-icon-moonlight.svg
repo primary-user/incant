@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 1024 1024">
+  <!-- Generator: Adobe Illustrator 30.8.2, SVG Export Plug-In . SVG Version: 2.1.4 Build 7)  -->
+  <defs>
+    <style>
+      .st0 {
+        filter: url(#glow-blur);
+        opacity: .45;
+      }
+
+      .st1 {
+        fill: #7fa8ff;
+      }
+
+      .st2 {
+        stroke: #fff;
+        stroke-opacity: .1;
+      }
+
+      .st2, .st3 {
+        stroke-width: 4px;
+      }
+
+      .st2, .st3, .st4, .st5 {
+        fill: none;
+      }
+
+      .st6 {
+        fill: url(#linear-gradient);
+      }
+
+      .st7 {
+        filter: url(#tile-shadow);
+      }
+
+      .st3 {
+        stroke-opacity: .12;
+      }
+
+      .st3, .st4 {
+        stroke: #e3ecf8;
+      }
+
+      .st4, .st5 {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 41px;
+      }
+
+      .st8 {
+        fill: #e3ecf8;
+      }
+
+      .st9 {
+        fill: #2b2f37;
+      }
+
+      .st5 {
+        stroke: #7fa8ff;
+      }
+    </style>
+    <filter id="tile-shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16"/>
+      <feOffset dy="14" result="blur"/>
+      <feComponentTransfer>
+        <feFuncA slope="0.28" type="linear"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="linear-gradient" x1="-26.47" y1="1052.97" x2="-26.47" y2="1051.97" gradientTransform="translate(22321 867745) scale(824 -824)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <g id="Tile">
+    <g id="Tile_Base" class="st7">
+      <rect class="st9" x="100" y="100" width="824" height="824" rx="185" ry="185"/>
+    </g>
+    <rect id="Tile_Sheen" class="st6" x="100" y="100" width="824" height="824" rx="185" ry="185"/>
+    <rect id="Tile_Edge" class="st2" x="102" y="102" width="820" height="820" rx="183" ry="183"/>
+  </g>
+  <circle id="Ring" class="st3" cx="512" cy="512" r="330"/>
+  <g id="Glow" class="st0">
+    <path class="st5" d="M457.06,295v429.68M457.06,295l155.8,110.7M457.06,418l155.8,110.7"/>
+    <circle class="st1" cx="577.04" cy="718.12" r="27.88"/>
+  </g>
+  <g id="Rune">
+    <path id="Ansuz" class="st4" d="M457.06,295v429.68M457.06,295l155.8,110.7M457.06,418l155.8,110.7"/>
+    <circle id="Period" class="st8" cx="577.04" cy="718.12" r="27.88"/>
+  </g>
+</svg>
