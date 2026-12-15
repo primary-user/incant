@@ -1,7 +1,10 @@
 name: Release
 
-# Push a tag such as v1.0.0 and this builds the DMG and publishes it as a
-# GitHub release. The release notes come from docs/releases/<version>.md.
+# Add release notes at docs/releases/<version>.md, matching the version in
+# Resources/Info.plist, and push to main. This builds the DMG and publishes it
+# as release v<version>, creating the tag itself. A version that already has
+# a release is skipped, so ordinary pushes do nothing here. It can also be
+# started by hand from the Actions tab.
 #
 # The DMG made here is ad hoc signed. People who install it grant Microphone
 # and Accessibility again after each update. A DMG packaged on your own Mac
@@ -9,7 +12,11 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "docs/releases/**"
+      - "Resources/Info.plist"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,32 +31,34 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Check the tag matches the app's version
+      - name: Work out the version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-          echo "tag $TAG_VERSION, app $APP_VERSION"
-          if [ "$TAG_VERSION" != "$APP_VERSION" ]; then
-            echo "::error::The tag says $TAG_VERSION but Info.plist says $APP_VERSION. Bump one to match."
-            exit 1
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ ! -f "docs/releases/${VERSION}.md" ]; then
+            echo "No notes at docs/releases/${VERSION}.md, so there is nothing to release."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          elif gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "v${VERSION} is already released."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          else
+            echo "Releasing v${VERSION}."
           fi
-          echo "VERSION=$APP_VERSION" >> "$GITHUB_ENV"
 
       - name: Package the DMG
+        if: env.SKIP != '1'
         env:
           INCANT_NATIVE_ONLY: "1"
         run: ./package.sh
 
       - name: Publish the release
+        if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="docs/releases/${VERSION}.md"
-          if [ ! -f "$NOTES" ]; then
-            echo "::error::No release notes at $NOTES."
-            exit 1
-          fi
-          gh release create "$GITHUB_REF_NAME" "Incant-${VERSION}.dmg" \
+          gh release create "v${VERSION}" "Incant-${VERSION}.dmg" \
+            --target "$GITHUB_SHA" \
             --title "Incant ${VERSION}" \
-            --notes-file "$NOTES" \
-            --verify-tag
+            --notes-file "docs/releases/${VERSION}.md"
