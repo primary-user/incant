@@ -1,0 +1,55 @@
+name: Release
+
+# Push a tag such as v1.0.0 and this builds the DMG and publishes it as a
+# GitHub release. The release notes come from docs/releases/<version>.md.
+#
+# The DMG made here is ad hoc signed. People who install it grant Microphone
+# and Accessibility again after each update. A DMG packaged on your own Mac
+# with your signing certificate avoids that; see docs/SIGNING.md.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: xcode-27
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Check the tag matches the app's version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          echo "tag $TAG_VERSION, app $APP_VERSION"
+          if [ "$TAG_VERSION" != "$APP_VERSION" ]; then
+            echo "::error::The tag says $TAG_VERSION but Info.plist says $APP_VERSION. Bump one to match."
+            exit 1
+          fi
+          echo "VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+
+      - name: Package the DMG
+        env:
+          INCANT_NATIVE_ONLY: "1"
+        run: ./package.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="docs/releases/${VERSION}.md"
+          if [ ! -f "$NOTES" ]; then
+            echo "::error::No release notes at $NOTES."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "Incant-${VERSION}.dmg" \
+            --title "Incant ${VERSION}" \
+            --notes-file "$NOTES" \
+            --verify-tag

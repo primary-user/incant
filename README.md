@@ -65,7 +65,7 @@ words exactly as you said them.
 
 ## Install
 
-1. Download the latest `Incant.dmg` from
+1. Download the latest Incant DMG from
    [Releases](https://github.com/primary-user/incant/releases).
 2. Open it and drag Incant to Applications.
 3. Open Incant. macOS will block it the first time and say it cannot check
