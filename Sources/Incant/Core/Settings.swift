@@ -472,15 +472,23 @@ final class AppSettings: ObservableObject {
 
         // Which service. Settings saved before the presets existed are
         // matched by their address, and an empty one starts on Gemini.
+        // Read from defaults rather than the properties: Swift allows no
+        // reading of self until every stored property has a value.
         let provider: AIProvider
         if let saved = defaults.string(forKey: Key.aiProvider), let known = AIProvider(rawValue: saved) {
             provider = known
         } else {
-            provider = AIProvider.matching(baseURL: customBaseURL)
+            let savedURL = defaults.string(forKey: Key.customBaseURL) ?? ""
+            let savedModel = defaults.string(forKey: Key.customModel) ?? ""
+            provider = AIProvider.matching(baseURL: savedURL)
             defaults.set(provider.rawValue, forKey: Key.aiProvider)
-            if customBaseURL.isEmpty && provider != .other {
+            if savedURL.isEmpty && provider != .other {
                 customBaseURL = provider.baseURL
-                if customModel.isEmpty { customModel = provider.defaultModel }
+                defaults.set(provider.baseURL, forKey: Key.customBaseURL)
+                if savedModel.isEmpty {
+                    customModel = provider.defaultModel
+                    defaults.set(provider.defaultModel, forKey: Key.customModel)
+                }
             }
             // The key used to live in one shared entry. Move it to the
             // entry for the service it was actually for.
