@@ -109,11 +109,9 @@ before it, from a short rolling buffer that is never written to disk.
 speech model already punctuates them and there is nothing left to fix. You
 can read and edit the instructions the model is given in Settings.
 
-**Refining with Gemini.** In Settings, set Refine with to AI service and
-choose Gemini. Click Get a free key, make a key in Google AI Studio, paste
-it, and press Test the service. Flash-Lite, the default, answers in about
-half a second. Your key stays in your Mac's Keychain. The text to refine is
-sent to Google, so use On this Mac for anything you would rather keep local.
+**Refining with an AI service.** Set Refine with to AI service, pick a
+service, and paste a key. Incant then sends the text of each take to that
+service. Audio, history and your dictionary stay on your Mac.
 
 **Updates.** Settings has a Check for updates button. Incant never checks by
 itself.

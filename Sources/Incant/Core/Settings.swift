@@ -50,9 +50,9 @@ final class AppSettings: ObservableObject {
         var detail: String {
             switch self {
             case .onDevice:
-                return "Apple's built in model. Free, private, and works offline. Needs Apple Intelligence turned on."
+                return "Apple's built in model. Private and offline. Needs Apple Intelligence."
             case .custom:
-                return "Gemini, OpenAI and others, with your own key. Bigger models than Apple's, so they keep your words and your way of talking more faithfully. Your words are sent to that service to be refined."
+                return "Gemini, OpenAI and others, with your own key. Larger models, closer to how you talk."
             }
         }
     }

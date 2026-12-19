@@ -226,7 +226,28 @@ struct SettingsView: View {
                 serviceSection
                     .padding(.top, Space.xxs)
             }
+
+            privacyNote
         }
+    }
+
+    /// One line of fine print saying where the words go. The details live in
+    /// Help; people who pick an AI service know what an API call is.
+    private var privacyNote: some View {
+        let local = settings.cleanupEngine == .onDevice || settings.aiProvider == .ollama
+        let text = local
+            ? "Refining runs on this Mac. Nothing is sent anywhere."
+            : "With an AI service, Incant connects to \(settings.aiProvider.serviceName) and sends it the text of each take to refine. Your audio, history and dictionary stay on this Mac."
+
+        return HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
+            Image(systemName: local ? "lock.fill" : "arrow.up.right")
+                .font(.system(size: 9, weight: .semibold))
+            Text(text)
+                .font(.incantCaption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundColor(Theme.textTertiary)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - AI service
@@ -262,7 +283,7 @@ struct SettingsView: View {
 
             if provider == .gemini {
                 HStack(alignment: .center, spacing: Space.md) {
-                    FieldLabel("Model", "Flash-Lite answers in about half a second and handles everyday talk well.")
+                    FieldLabel("Model", "Flash-Lite is the fastest.")
                     Spacer(minLength: Space.md)
                     Picker("Model", selection: $settings.customModel) {
                         ForEach(AIProvider.geminiModels, id: \.id) { model in
@@ -291,8 +312,8 @@ struct SettingsView: View {
                         FieldLabel(
                             "API key",
                             provider.needsKey
-                                ? "Stored in your Mac's Keychain, and sent only to \(provider.serviceName)."
-                                : "Leave empty if your service does not use one. Stored in your Keychain."
+                                ? "Kept in your Keychain."
+                                : "Optional. Kept in your Keychain."
                         )
                         Spacer(minLength: Space.sm)
                         if let page = provider.keyPage {
@@ -307,7 +328,7 @@ struct SettingsView: View {
             }
 
             if let problem = settings.customEndpointProblem {
-                warning(problem + " Until then your words are pasted as you said them.")
+                warning(problem + " Until then, your words paste unrefined.")
             } else {
                 serviceTestRow
             }

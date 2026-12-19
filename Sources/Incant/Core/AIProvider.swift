@@ -98,19 +98,19 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .gemini:
-            return "Google's Gemini. Fast and good with how people actually talk. Google AI Studio gives free keys with a daily limit."
+            return "Free keys from Google AI Studio, with a daily limit."
         case .openAI:
-            return "OpenAI's models, with a key from your OpenAI account. Paid per use."
+            return "Paid per use."
         case .groq:
-            return "Very fast open models, with a key from Groq."
+            return "Fast open models."
         case .openRouter:
-            return "One key for models from many companies."
+            return "One key, many models."
         case .deepSeek:
-            return "DeepSeek's models, with a key from DeepSeek. Paid per use."
+            return "Paid per use."
         case .ollama:
-            return "A model running on this Mac through Ollama. Nothing leaves your Mac, and no key is needed."
+            return "A model on this Mac. No key needed."
         case .other:
-            return "Any service that accepts OpenAI style chat requests."
+            return "Any OpenAI compatible endpoint."
         }
     }
 
