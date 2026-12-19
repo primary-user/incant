@@ -145,8 +145,12 @@ $PERMISSIONS_NOTE
 INFO
 
 if [ -w /Applications ]; then
-	printf "Install it to /Applications now? [Y/n] "
-	read -r reply
+	if [ "${INCANT_AUTO_INSTALL:-0}" = "1" ]; then
+		reply="Y"
+	else
+		printf "Install it to /Applications now? [Y/n] "
+		read -r reply
+	fi
 	case "$reply" in
 		[Nn]*) open -R "$APP_BUNDLE" 2>/dev/null || true ;;
 		*)
