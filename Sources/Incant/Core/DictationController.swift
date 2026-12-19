@@ -567,9 +567,7 @@ final class DictationController: ObservableObject {
         let plan = CleanupPlan(
             engine: settings.cleanupEngine,
             systemPrompt: settings.effectivePrompt(for: settings.cleanupEngine),
-            customBaseURL: settings.customBaseURL,
-            customKey: settings.customKey,
-            customModel: settings.customModel
+            endpoint: settings.customEndpoint
         )
         let shouldClean = settings.cleanupIsActive
         let app = targetApp
@@ -689,14 +687,12 @@ final class DictationController: ObservableObject {
     struct CleanupPlan {
         let engine: AppSettings.CleanupEngine
         let systemPrompt: String
-        let customBaseURL: String
-        let customKey: String
-        let customModel: String
+        let endpoint: CustomCleanup.Endpoint
 
         var serviceName: String {
             switch engine {
             case .onDevice: return "Apple's model"
-            case .custom: return "Your AI service"
+            case .custom: return endpoint.serviceName
             }
         }
     }
@@ -709,9 +705,7 @@ final class DictationController: ObservableObject {
         case .custom:
             return try await CustomCleanup.clean(
                 text: text,
-                baseURL: plan.customBaseURL,
-                apiKey: plan.customKey,
-                model: plan.customModel,
+                endpoint: plan.endpoint,
                 systemPrompt: plan.systemPrompt
             )
         }

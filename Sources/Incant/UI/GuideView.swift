@@ -129,8 +129,8 @@ struct GuideView: View {
                     ),
                     HelpEntry(
                         id: "service",
-                        question: "Can I use ChatGPT or another AI?",
-                        answer: "Yes. In Settings, set Refine with to AI service, then add the service's address, a model name, and your key. OpenAI, DeepSeek, Groq, OpenRouter and Ollama all work. Your key stays in your Mac's Keychain."
+                        question: "Can I use Gemini or another AI?",
+                        answer: "Yes, and it is often more faithful to how you talk than Apple's model. In Settings, set Refine with to AI service, choose Gemini, and paste a key. Get a free key opens Google AI Studio, where a free key takes a minute to make. OpenAI, Groq, OpenRouter, DeepSeek and a local Ollama are in the same menu. With a service, the text to refine is sent to it, and your key stays in your Mac's Keychain."
                     ),
                 ]
             ),

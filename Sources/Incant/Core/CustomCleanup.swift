@@ -1,6 +1,7 @@
 import Foundation
 
-/// Cleanup through any OpenAI compatible chat endpoint.
+/// Cleanup through any OpenAI compatible chat endpoint. AIProvider holds the
+/// presets, Gemini among them, that fill the endpoint in for you.
 ///
 /// One client instead of one per vendor. Nearly everything speaks this shape,
 /// so a single base URL, key and model name covers OpenAI, DeepSeek, Groq,
@@ -13,7 +14,16 @@ import Foundation
 /// than the one built into macOS.
 enum CustomCleanup {
 
-    private static let name = "Your AI service"
+    /// Everything needed to reach one service, gathered on the main thread.
+    struct Endpoint {
+        var baseURL: String
+        var apiKey: String
+        var model: String
+        /// "Gemini", "OpenAI" and so on, for messages and the log.
+        var serviceName: String
+        /// Fields a particular service wants added to every request.
+        var extraFields: [String: String] = [:]
+    }
 
     /// Roomier than the on device limits, because a hosted model has a far
     /// bigger window. Still chunked, so one very long take cannot blow past
@@ -24,18 +34,13 @@ enum CustomCleanup {
 
     static func clean(
         text: String,
-        baseURL: String,
-        apiKey: String,
-        model: String,
+        endpoint: Endpoint,
         systemPrompt: String
     ) async throws -> String {
 
         let chunks = TextChunker.split(text, limit: chunkLimit, target: chunkTarget)
         guard chunks.count > 1 else {
-            return try await cleanOne(
-                text: text, baseURL: baseURL, apiKey: apiKey,
-                model: model, systemPrompt: systemPrompt
-            )
+            return try await cleanOne(text: text, endpoint: endpoint, systemPrompt: systemPrompt)
         }
 
         DebugLog.write("custom cleanup: \(text.count) chars split into \(chunks.count) chunks")
@@ -49,8 +54,7 @@ enum CustomCleanup {
                 let piece = chunks[index]
                 group.addTask {
                     let cleaned = try await cleanOne(
-                        text: piece, baseURL: baseURL, apiKey: apiKey,
-                        model: model, systemPrompt: systemPrompt
+                        text: piece, endpoint: endpoint, systemPrompt: systemPrompt
                     )
                     return (index, cleaned)
                 }
@@ -81,6 +85,21 @@ enum CustomCleanup {
 
     private static let shapeLock = NSLock()
     private static var modernModels = Set<String>()
+    /// Models that turned down one of the extra fields, so it is no longer
+    /// sent to them.
+    private static var plainModels = Set<String>()
+
+    private static func prefersPlainRequest(_ model: String) -> Bool {
+        shapeLock.lock()
+        defer { shapeLock.unlock() }
+        return plainModels.contains(model)
+    }
+
+    private static func rememberPlainRequest(_ model: String) {
+        shapeLock.lock()
+        plainModels.insert(model)
+        shapeLock.unlock()
+    }
 
     private static func prefersModernShape(_ model: String) -> Bool {
         shapeLock.lock()
@@ -98,13 +117,11 @@ enum CustomCleanup {
 
     /// Sends one tiny request, for the Test button in Settings. Returns nil
     /// when the service answered, or a sentence saying what went wrong.
-    static func test(baseURL: String, apiKey: String, model: String) async -> String? {
+    static func test(endpoint: Endpoint) async -> String? {
         do {
             _ = try await cleanOne(
                 text: "Hello there, this is a test.",
-                baseURL: baseURL,
-                apiKey: apiKey,
-                model: model,
+                endpoint: endpoint,
                 systemPrompt: "Return the user's text exactly as written."
             )
             return nil
@@ -129,27 +146,31 @@ enum CustomCleanup {
 
     private static func cleanOne(
         text: String,
-        baseURL: String,
-        apiKey: String,
-        model: String,
+        endpoint service: Endpoint,
         systemPrompt: String
     ) async throws -> String {
 
-        guard let url = endpoint(from: baseURL) else {
+        let name = service.serviceName
+        guard !service.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ServiceError.transport(service: name, detail: "No service address set.")
+        }
+        guard let url = endpoint(from: service.baseURL) else {
             throw ServiceError.transport(service: name, detail: "That base URL could not be read.")
         }
 
-        let trimmedModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedModel = service.model.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedModel.isEmpty else {
             throw ServiceError.transport(service: name, detail: "No model name set.")
         }
 
         // A local model usually wants no key at all, so an empty one is not an
         // error here the way it is for a hosted service.
-        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let budget = max(512, min(16384, text.count / 2))
+        let key = service.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Roomy, because a model that thinks spends some of this before it
+        // writes a word, and a reply cut short is thrown away.
+        let budget = max(1024, min(16384, text.count / 2))
 
-        func send(modern: Bool) async throws -> (status: Int, data: Data) {
+        func send(modern: Bool, plain: Bool) async throws -> (status: Int, data: Data) {
             var body: [String: Any] = [
                 "model": trimmedModel,
                 "messages": [
@@ -164,6 +185,9 @@ enum CustomCleanup {
             } else {
                 body["temperature"] = 0
                 body["max_tokens"] = budget
+            }
+            if !plain {
+                for (field, value) in service.extraFields { body[field] = value }
             }
 
             var request = URLRequest(url: url)
@@ -193,8 +217,25 @@ enum CustomCleanup {
         // Most services take the classic request. One that rejects it over
         // max_tokens or temperature gets the newer shape, and the model is
         // remembered so later takes skip the wasted first try.
-        let modern = prefersModernShape(trimmedModel)
-        var reply = try await send(modern: modern)
+        var modern = prefersModernShape(trimmedModel)
+        var plain = service.extraFields.isEmpty || prefersPlainRequest(trimmedModel)
+        var reply = try await send(modern: modern, plain: plain)
+
+        // A model that rejects one of the extra fields, such as a Gemini
+        // model that does not take reasoning_effort, is asked again without
+        // them, and remembered.
+        if !plain, reply.status == 400 {
+            let complaint = HTTP.detail(from: reply.data).lowercased()
+            let rejectedExtra = service.extraFields.keys.contains { complaint.contains($0.lowercased()) }
+                || complaint.contains("reasoning") || complaint.contains("thinking")
+            if rejectedExtra {
+                DebugLog.write("custom cleanup: \(trimmedModel) turned down the extra fields, retrying without them")
+                rememberPlainRequest(trimmedModel)
+                plain = true
+                reply = try await send(modern: modern, plain: plain)
+            }
+        }
+
         if !modern, reply.status == 400 {
             let complaint = HTTP.detail(from: reply.data).lowercased()
             if complaint.contains("max_tokens")
@@ -202,7 +243,8 @@ enum CustomCleanup {
                 || complaint.contains("temperature") {
                 DebugLog.write("custom cleanup: \(trimmedModel) wants the newer request shape, retrying")
                 rememberModernShape(trimmedModel)
-                reply = try await send(modern: true)
+                modern = true
+                reply = try await send(modern: modern, plain: plain)
             }
         }
 
@@ -215,7 +257,7 @@ enum CustomCleanup {
             )
         }
 
-struct Reply: Decodable {
+        struct Reply: Decodable {
             struct Choice: Decodable {
                 struct Message: Decodable { let content: String? }
                 let message: Message?

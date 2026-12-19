@@ -223,35 +223,97 @@ struct SettingsView: View {
             }
 
             if settings.cleanupEngine == .custom {
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        FieldLabel(
-                            "Service address",
-                            "For example https://api.openai.com/v1, https://api.deepseek.com/v1, or http://localhost:11434/v1 for Ollama."
-                        )
-                        PlainField(placeholder: "https://api.openai.com/v1", text: $settings.customBaseURL, monospaced: true)
-                    }
-
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        FieldLabel("Model", "The name your service gives the model you want.")
-                        PlainField(placeholder: "deepseek-chat", text: $settings.customModel, monospaced: true)
-                            .frame(maxWidth: 260)
-                    }
-
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        FieldLabel("API key", "Leave empty for a local model. Stored in your Keychain.")
-                        KeyField(placeholder: "Paste your key", text: $settings.customKey)
-                    }
-
-                    if !settings.customEndpointIsConfigured {
-                        warning("Add an address and a model name. Until then your words are pasted as you said them.")
-                    } else {
-                        serviceTestRow
-                    }
-                }
-                .padding(.top, Space.xxs)
+                serviceSection
+                    .padding(.top, Space.xxs)
             }
         }
+    }
+
+    // MARK: - AI service
+
+    /// Choosing a service fills in everything but the key. Only Other asks
+    /// for an address.
+    private var serviceSection: some View {
+        let provider = settings.aiProvider
+
+        return VStack(alignment: .leading, spacing: Space.md) {
+            HStack(alignment: .center, spacing: Space.md) {
+                FieldLabel("Service", provider.detail)
+                Spacer(minLength: Space.md)
+                Picker("Service", selection: $settings.aiProvider) {
+                    ForEach(AIProvider.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
+            }
+
+            if provider == .other {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    FieldLabel(
+                        "Service address",
+                        "The part before /chat/completions, such as https://api.example.com/v1."
+                    )
+                    PlainField(placeholder: "https://api.example.com/v1", text: $settings.customBaseURL, monospaced: true)
+                }
+            }
+
+            if provider == .gemini {
+                HStack(alignment: .center, spacing: Space.md) {
+                    FieldLabel("Model", "Flash-Lite answers in about half a second and handles everyday talk well.")
+                    Spacer(minLength: Space.md)
+                    Picker("Model", selection: $settings.customModel) {
+                        ForEach(AIProvider.geminiModels, id: \.id) { model in
+                            Text(model.title).tag(model.id)
+                        }
+                        if !AIProvider.geminiModels.contains(where: { $0.id == settings.customModel }) {
+                            Text(settings.customModel.isEmpty ? "Choose a model" : settings.customModel)
+                                .tag(settings.customModel)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    FieldLabel("Model", "The name the service gives the model you want.")
+                    PlainField(placeholder: provider.modelPlaceholder, text: $settings.customModel, monospaced: true)
+                        .frame(maxWidth: 360)
+                }
+            }
+
+            if provider.needsKey || provider == .other {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                        FieldLabel(
+                            "API key",
+                            provider.needsKey
+                                ? "Stored in your Mac's Keychain, and sent only to \(provider.serviceName)."
+                                : "Leave empty if your service does not use one. Stored in your Keychain."
+                        )
+                        Spacer(minLength: Space.sm)
+                        if let page = provider.keyPage {
+                            Button(provider == .gemini ? "Get a free key" : "Get a key") {
+                                NSWorkspace.shared.open(page)
+                            }
+                            .buttonStyle(GhostButtonStyle())
+                        }
+                    }
+                    KeyField(placeholder: "Paste your \(provider.serviceName) key", text: $settings.customKey)
+                }
+            }
+
+            if let problem = settings.customEndpointProblem {
+                warning(problem + " Until then your words are pasted as you said them.")
+            } else {
+                serviceTestRow
+            }
+        }
+        // A test result belongs to the service it tested.
+        .onChange(of: settings.aiProvider) { _ in serviceTestResult = nil }
     }
 
     /// Proves the address, model and key before a real dictation depends on
@@ -285,13 +347,11 @@ struct SettingsView: View {
     }
 
     private func testService() {
-        let base = settings.customBaseURL
-        let key = settings.customKey
-        let model = settings.customModel
+        let endpoint = settings.customEndpoint
         testingService = true
         serviceTestResult = nil
         Task {
-            let problem = await CustomCleanup.test(baseURL: base, apiKey: key, model: model)
+            let problem = await CustomCleanup.test(endpoint: endpoint)
             await MainActor.run {
                 serviceTestResult = problem ?? ""
                 testingService = false

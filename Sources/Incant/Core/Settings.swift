@@ -30,6 +30,7 @@ final class AppSettings: ObservableObject {
         static let showLiveWords = "showLiveWords"
         static let setupDone = "setupDone"
         static let historyRetention = "historyRetention"
+        static let aiProvider = "aiProvider"
     }
 
     /// Which model does the cleanup pass.
@@ -51,7 +52,7 @@ final class AppSettings: ObservableObject {
             case .onDevice:
                 return "Apple's built in model. Free, private, and works offline. Needs Apple Intelligence turned on."
             case .custom:
-                return "Use your key from OpenAI, DeepSeek, Groq, OpenRouter, or a local Ollama. You pay that service directly."
+                return "Gemini, OpenAI and others, with your own key. Bigger models than Apple's, so they keep your words and your way of talking more faithfully. Your words are sent to that service to be refined."
             }
         }
     }
@@ -96,6 +97,37 @@ final class AppSettings: ObservableObject {
 
     @Published var customKey: String {
         didSet { scheduleKeySave() }
+    }
+
+    /// Which AI service the AI service option uses. Choosing one fills in
+    /// its address and model, and brings back the key saved for it.
+    @Published var aiProvider: AIProvider {
+        didSet {
+            guard aiProvider != oldValue else { return }
+            defaults.set(aiProvider.rawValue, forKey: Key.aiProvider)
+
+            // The key typed so far belongs to the service being left.
+            pendingKeySave?.cancel()
+            pendingKeySave = nil
+            KeychainStore.write(customKey, account: oldValue.keychainAccount)
+
+            if aiProvider != .other {
+                customBaseURL = aiProvider.baseURL
+                customModel = aiProvider.defaultModel
+            }
+            customKey = KeychainStore.read(aiProvider.keychainAccount)
+        }
+    }
+
+    /// The service as the client needs it, read on the main thread.
+    var customEndpoint: CustomCleanup.Endpoint {
+        CustomCleanup.Endpoint(
+            baseURL: customBaseURL,
+            apiKey: customKey,
+            model: customModel,
+            serviceName: aiProvider.serviceName,
+            extraFields: aiProvider.extraRequestFields
+        )
     }
 
     /// When true the floating panel shows your words as you say them.
@@ -333,6 +365,21 @@ final class AppSettings: ObservableObject {
     var customEndpointIsConfigured: Bool {
         !customBaseURL.trimmingCharacters(in: .whitespaces).isEmpty
             && !customModel.trimmingCharacters(in: .whitespaces).isEmpty
+            && (!aiProvider.needsKey || !customKey.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
+
+    /// What is still missing, in a sentence, or nil when nothing is.
+    var customEndpointProblem: String? {
+        if customBaseURL.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "Add the service's address."
+        }
+        if customModel.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "Add a model name."
+        }
+        if aiProvider.needsKey && customKey.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "Paste your \(aiProvider.serviceName) key."
+        }
+        return nil
     }
 
     /// Cleanup only runs when it is switched on and the chosen engine can
@@ -423,7 +470,27 @@ final class AppSettings: ObservableObject {
         }
         hotkeyBinding = loadedBinding
 
-        customKey = KeychainStore.read(KeychainStore.Account.custom)
+        // Which service. Settings saved before the presets existed are
+        // matched by their address, and an empty one starts on Gemini.
+        let provider: AIProvider
+        if let saved = defaults.string(forKey: Key.aiProvider), let known = AIProvider(rawValue: saved) {
+            provider = known
+        } else {
+            provider = AIProvider.matching(baseURL: customBaseURL)
+            defaults.set(provider.rawValue, forKey: Key.aiProvider)
+            if customBaseURL.isEmpty && provider != .other {
+                customBaseURL = provider.baseURL
+                if customModel.isEmpty { customModel = provider.defaultModel }
+            }
+            // The key used to live in one shared entry. Move it to the
+            // entry for the service it was actually for.
+            let legacy = KeychainStore.read(KeychainStore.Account.custom)
+            if provider != .other, !legacy.isEmpty, KeychainStore.read(provider.keychainAccount).isEmpty {
+                KeychainStore.write(legacy, account: provider.keychainAccount)
+            }
+        }
+        aiProvider = provider
+        customKey = KeychainStore.read(provider.keychainAccount)
     }
 
     // MARK: - Actions
@@ -461,6 +528,6 @@ final class AppSettings: ObservableObject {
     }
 
     private func persistKeys() {
-        KeychainStore.write(customKey, account: KeychainStore.Account.custom)
+        KeychainStore.write(customKey, account: aiProvider.keychainAccount)
     }
 }

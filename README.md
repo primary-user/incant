@@ -47,8 +47,10 @@ built in, and Incant uses those. So:
   mistake in History and choose Fix a misheard word.
 - **History you control.** Every dictation in both Refined and Original form,
   searchable. Keep it for ever, for 7, 30 or 90 days, or not at all.
-- **Your own AI service, if you want one.** Point refining at any OpenAI
-  compatible endpoint, including a local Ollama. Entirely optional.
+- **Gemini or another AI, if you want one.** Apple's model is small and
+  sometimes drops a word or rewords you. Switch refining to Gemini and paste a
+  free key from Google AI Studio, or pick OpenAI, Groq, OpenRouter, DeepSeek,
+  a local Ollama, or any OpenAI compatible endpoint. Entirely optional.
 - **Light and dark**, following your Mac or set by hand.
 
 ## What you need
@@ -106,6 +108,12 @@ before it, from a short rolling buffer that is never written to disk.
 **Refining.** Short clean sentences skip refining on purpose, because Apple's
 speech model already punctuates them and there is nothing left to fix. You
 can read and edit the instructions the model is given in Settings.
+
+**Refining with Gemini.** In Settings, set Refine with to AI service and
+choose Gemini. Click Get a free key, make a key in Google AI Studio, paste
+it, and press Test the service. Flash-Lite, the default, answers in about
+half a second. Your key stays in your Mac's Keychain. The text to refine is
+sent to Google, so use On this Mac for anything you would rather keep local.
 
 **Updates.** Settings has a Check for updates button. Incant never checks by
 itself.

@@ -31,6 +31,9 @@ enum ServiceError: LocalizedError {
                 } else {
                     hint = "The API key was rejected."
                 }
+            case 400 where HTTP.looksLikeBadKey(detail):
+                // Gemini answers a bad key with 400, not 401.
+                hint = "The API key was rejected."
             case 404: hint = "The model name looks wrong."
             case 429: hint = "Rate limited or out of credits."
             case 500...599: hint = "\(service) is having trouble."
@@ -58,6 +61,7 @@ enum ServiceError: LocalizedError {
                body.contains("quota") || body.contains("credit") || body.contains("exceed") {
                 return "\(service) out of credits"
             }
+            if HTTP.looksLikeBadKey(detail) { return "\(service) key rejected" }
             return "\(service) error \(status)"
         case .invalidResponse(let service): return "\(service) gave a bad reply"
         case .emptyResult(let service): return "\(service) heard nothing"
@@ -80,6 +84,16 @@ enum HTTP {
         config.waitsForConnectivity = false
         return URLSession(configuration: config)
     }()
+
+    /// True when an error body says the key is wrong, whatever status came
+    /// with it.
+    static func looksLikeBadKey(_ detail: String) -> Bool {
+        let body = detail.lowercased()
+        return body.contains("api key not valid")
+            || body.contains("api_key_invalid")
+            || body.contains("invalid api key")
+            || body.contains("incorrect api key")
+    }
 
     /// Trim a response body down to something readable in an error message.
     static func detail(from data: Data) -> String {

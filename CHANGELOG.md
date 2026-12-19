@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Refine with Gemini in a couple of clicks: choose Gemini, paste a free key
+  from Google AI Studio, and you are set. Gemini 3.5 Flash-Lite is the
+  default, tuned to think as little as possible so a refine stays fast.
+- A Service menu with OpenAI, Groq, OpenRouter, DeepSeek and Ollama presets,
+  plus Other for any OpenAI compatible endpoint. Each service keeps its own
+  key in the Keychain.
+- Clearer errors when a key is rejected, including Gemini, which reports a
+  bad key differently from the others.
+
 ## 1.0.0
 
 The first public release.
